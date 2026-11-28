@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
+const backend = process.env.RSI_TASK2_BACKEND ?? "http://127.0.0.1:30845";
+
 const nextConfig: NextConfig = {
+  experimental: { proxyTimeout: 600000 },
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -21,7 +24,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/dataTesting-core/:path*",
-        destination: "http://127.0.0.1:30845/:path*",
+        destination: `${backend}/:path*`,
       }
     ];
   },

@@ -1,3 +1,5 @@
+import CourseCases from './CourseCases';
+import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Button } from 'antd';
 import styles from './index.module.css';
@@ -108,4 +110,11 @@ const LoginPage: React.FC<LoginProps> = () => {
   );
 };
 
-export default LoginPage;
+function CourseCanvasEntry(props: LoginProps) {
+  const caseId = useSearchParams().get('case') ?? 'case1';
+  return caseId && /^case(?:[1-9]|10)$/.test(caseId)
+    ? <CourseCases key={caseId} initialCase={caseId} />
+    : <LoginPage {...props} />;
+}
+
+export default CourseCanvasEntry;

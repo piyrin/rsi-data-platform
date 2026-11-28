@@ -18,8 +18,8 @@ importers:
         specifier: ./node_horsecoder/@horsecoder/flow
         version: link:node_horsecoder/@horsecoder/flow
       '@horsecoder/visual-core':
-        specifier: file:../rsi-data-visual
-        version: file:../rsi-data-visual(@babel/core@7.29.13(supports-color@7.2.0))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: file:../rsi-flow-visual
+        version: file:../rsi-flow-visual(@babel/core@7.29.13(supports-color@7.2.0))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@reduxjs/toolkit':
         specifier: ^2.12.0
         version: 2.14.0(@types/react@19.3.0)(react-redux@9.3.1(@types/react@19.3.0)(react@19.2.4)(redux@5.0.1))(react@19.2.4)
@@ -282,8 +282,8 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@horsecoder/visual-core@file:../rsi-data-visual':
-    resolution: {directory: ../rsi-data-visual, type: directory}
+  '@horsecoder/visual-core@file:../rsi-flow-visual':
+    resolution: {directory: ../rsi-flow-visual, type: directory}
     peerDependencies:
       react: ^16.14.0
       react-dom: ^16.14.0
@@ -3377,7 +3377,7 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@horsecoder/visual-core@file:../rsi-data-visual(@babel/core@7.29.13(supports-color@7.2.0))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@horsecoder/visual-core@file:../rsi-flow-visual(@babel/core@7.29.13(supports-color@7.2.0))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       lodash-es: 4.18.1
       rc-tooltip: 5.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)

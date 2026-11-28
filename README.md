@@ -1,3 +1,18 @@
+# RSI Data 前端 · Dr.Spider 十题验收
+
+课程首页的十题入口读取 `public/task2-cases/` 中的画布和题面。选择 `case1` 至 `case10`、`pre` 或 `post`，再从课程「运行」接口提交。页面显示最终 SQL、SQLite 返回行和评分。
+
+使用课程提供的同级 `rsi-flow-visual` 和配套 `dist`，按课程方式启动后端。前端依赖和启动命令如下。
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd dev
+```
+
+页面开发代理连接 Spring Boot 的 `30845` 端口。前端通过课程 `/api/engine/flow` 入口执行注册的后端编排。[十题验收页](http://127.0.0.1:3000/?case=case1) · [课程后端](https://github.com/piyrin/rsi-data-spring-boot) · [分析报告和复跑记录](https://github.com/piyrin/dr-spider-baseline#课程十题验收)
+
+## 上游项目说明
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

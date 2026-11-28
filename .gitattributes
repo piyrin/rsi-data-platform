@@ -1,0 +1,2 @@
+# Keep the case files byte-identical to the published acceptance evidence.
+public/task2-cases/*.json -text whitespace=cr-at-eol
