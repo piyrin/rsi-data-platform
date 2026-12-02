@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const backend = process.env.RSI_TASK2_BACKEND ?? "http://127.0.0.1:30845";
 
+const dynamicBackend = process.env.RSI_TASK3_BACKEND ?? "http://127.0.0.1:30846";
+
 const nextConfig: NextConfig = {
   experimental: { proxyTimeout: 600000 },
   typescript: {
@@ -22,6 +24,10 @@ const nextConfig: NextConfig = {
     }
 
     return [
+      {
+        source: "/course-dynamic/:path*",
+        destination: dynamicBackend + "/:path*",
+      },
       {
         source: "/dataTesting-core/:path*",
         destination: `${backend}/:path*`,

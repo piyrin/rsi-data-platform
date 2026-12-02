@@ -3,12 +3,25 @@
 import VisualDiagram, { type ViewState, type VisualCanvasConfig, type VisualDiagramHandle,
   type VisualElementProps } from '@horsecoder/visual-core';
 import { useEffect, useRef, useState } from 'react';
-import { flowRunFacade } from '@/src/flows/com.horsecoder.common.whuTalent.dataTesting.core/Run';
+import { flowRunFacade, runDynamicCourse, type DynamicRunResult } from '@/src/flows/com.horsecoder.common.whuTalent.dataTesting.core/Run';
 import { courseCases } from './case-options';
-import QueryResult, { type QueryScore } from './QueryResult';
+import QueryResult, { QueryOutput, type QueryScore } from './QueryResult';
 import styles from './course-cases.module.css';
 
 type Side = 'pre' | 'post';
+type RunMode = 'fixed' | 'dynamic' | 'canvas';
+const planningNotes: Record<string, string> = {
+  case1: 'Use a schema-grounded output contract to separate requested person fields from filter-only fields.',
+  case2: 'Use exact or normalized evidence from the column storing the named value.',
+  case3: 'Look up the original term in its actual filter column and use verified same-column evidence.',
+  case4: 'Verify the storage type and values of the status predicate. Choose sampling or literal lookup as appropriate to the schema.',
+  case5: 'Check the count grain and how entities without matching detail rows enter the result.',
+  case6: 'Check how name fields are represented in the current schema and preserve the requested output grain.',
+  case7: 'Check the ranking grain, repeated records, requested sort direction and the role of the limit.',
+  case8: 'Bind the ordering to the field available in the current schema and check the sort direction against its meaning.',
+  case9: 'Resolve the correct value and column, and preserve the entity scope of the requested join.',
+  case10: 'Verify the filter encoding and determine whether the question counts people or event rows.',
+};
 type CaseView = ViewState & { title: string; samples: Record<Side, { id: string; question: string }> };
 type CourseResult = {
   run_id: string;
@@ -36,6 +49,8 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
   const [caseId, setCaseId] = useState(initialCase);
   const [view, setView] = useState<CaseView>();
   const [side, setSide] = useState<Side>('post');
+  const [mode, setMode] = useState<RunMode>('fixed');
+  const [dynamic, setDynamic] = useState<DynamicRunResult>();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<CourseResult>();
@@ -55,6 +70,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     const abort = new AbortController();
     setView(undefined);
     setResult(undefined);
+    setDynamic(undefined);
     setError('');
     fetch(`/task2-cases/${caseId}.json`, { signal: abort.signal })
       .then(async response => {
@@ -79,14 +95,23 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
 
   async function run() {
     const displayed = diagram.current?.getView();
-    if (!displayed || !view) return;
+    if (!view || (mode !== 'dynamic' && !displayed)) return;
     setRunning(true);
     setError('');
     setResult(undefined);
+    setDynamic(undefined);
+    const sample_id = view.samples[side].id;
     try {
-      const structure = JSON.stringify({ ...displayed, id: view.id, sample_id: view.samples[side].id });
-      const response = await flowRunFacade({ structure });
-      setResult(JSON.parse(response.result) as CourseResult);
+      if (mode === 'fixed' && displayed) {
+        const structure = JSON.stringify({ ...displayed, id: view.id, sample_id });
+        const response = await flowRunFacade({ structure });
+        setResult(JSON.parse(response.result) as CourseResult);
+      } else {
+        const structure = mode === 'canvas' && displayed
+          ? { ...displayed, id: view.id, planning_note: planningNotes[view.id] }
+          : null;
+        setDynamic(await runDynamicCourse({ action: 'run', sample_id, structure }));
+      }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -105,9 +130,20 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
         <label>题面 <select aria-label="题面" value={side} disabled={running} onChange={event => {
           setSide(event.target.value as Side);
           setResult(undefined);
+          setDynamic(undefined);
           setError('');
         }}>
           <option value="pre">扰动前（pre）</option><option value="post">扰动后（post）</option>
+        </select></label>
+        <label>运行模式 <select value={mode} disabled={running} onChange={event => {
+          setMode(event.target.value as RunMode);
+          setResult(undefined);
+          setDynamic(undefined);
+          setError('');
+        }}>
+          <option value="fixed">固定人工流程</option>
+          <option value="dynamic">LLM 动态编排 · 无人工结构</option>
+          <option value="canvas">LLM 动态编排 · 使用当前画布结构</option>
         </select></label>
         <button type="button" onClick={run} disabled={!view || running}>运行</button>
         <a href={`/task2-cases/${caseId}.json`} download>下载前端 JSON</a>
@@ -122,6 +158,16 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     </section>
     {running && <p role="status">课程后端正在执行…</p>}
     {error && <p role="alert">{error}</p>}
+    {dynamic && <section className={styles.result} aria-label="动态编排结果">
+      <h2>动态编排结果</h2>
+      <p>运行 ID <code>{dynamic.run_id}</code></p>
+      <p>addFlow 注册 · {dynamic.registration?.passed === true ? '成功'
+        : dynamic.registration?.passed === false ? '未成功' : '状态不可用'}</p>
+      <p>实际 Skill 顺序 · {dynamic.skill_sequence?.length ? dynamic.skill_sequence.join(' → ') : '无执行记录'}</p>
+      {dynamic.error && <p role="alert">{dynamic.error}</p>}
+      {dynamic.result?.error && <p role="alert">{dynamic.result.error}</p>}
+      <div className={styles.dynamicQuery}><QueryOutput query={dynamic.result} /></div>
+    </section>}
     {result && <section className={styles.result} aria-label="运行结果">
       <h2>运行结果</h2>
       <QueryResult score={result.score} output={result.steps.at(-1)?.output} />

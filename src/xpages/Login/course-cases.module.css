@@ -17,4 +17,7 @@
 .canvas > div { min-height: 0 !important; }
 .node { box-sizing: border-box; width: 210px; min-height: 56px; display: grid; place-items: center; padding: 7px; text-align: center; font-size: .9rem; font-weight: 600; color: #183531; background: #e9f5f0; border: 1px solid #24645e; border-radius: 6px; }
 .result { margin-top: 24px; }
+.result > p { margin-top: 5px; overflow-wrap: anywhere; }
+.dynamicQuery h3 { font-size: .94rem; font-weight: 700; margin: 14px 0 6px; }
+.dynamicQuery pre { padding: 12px; background: #f1f5f7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result details :is(pre, code) { white-space: pre-wrap; overflow-wrap: anywhere; }
