@@ -67,7 +67,7 @@ export async function runDynamicCourse(params: DynamicRunParams): Promise<Dynami
   const response: Awaited<StandardPromise<FlowRunResults>> = await request('/course-dynamic/api/engine/flow', {
     method: 'POST',
     data: {
-      flowId: '@course/DR_SPIDER_DYNAMIC',
+      flowId: '@com.horsecoder.common.whuTalent.dataTesting.core/FLOW_RUN',
       params: { structure: JSON.stringify(params) },
     },
   });
