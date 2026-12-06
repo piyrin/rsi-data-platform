@@ -1,0 +1,127 @@
+{
+  "id": "g1-grounded",
+  "title": "G1 · 自底向上演化分支复合流",
+  "description": "G1 自动提炼复合子流程 @course/AUTO_SUB_G1_P1：先查值，probe_hit==0 时条件分支至列值采样。",
+  "view": {
+    "id": "g1-grounded",
+    "elements": [
+      {
+        "id": "init",
+        "name": "初始化 (@course/ATOM_INIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_INIT" } } }
+      },
+      {
+        "id": "intent",
+        "name": "意图识别 (@course/ATOM_INTENT)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_INTENT" } } }
+      },
+      {
+        "id": "ground",
+        "name": "复合查值分支子流程 (@course/AUTO_SUB_G1_P1)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 58,
+        "color": "#1d4e89",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/AUTO_SUB_G1_P1" } } }
+      },
+      {
+        "id": "generate",
+        "name": "生成 SQL (@course/ATOM_GENERATE)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_GENERATE" } } }
+      },
+      {
+        "id": "execute",
+        "name": "只读执行 (@course/ATOM_EXECUTE)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EXECUTE" } } }
+      },
+      {
+        "id": "emit",
+        "name": "输出结果 (@course/ATOM_EMIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EMIT" } } }
+      }
+    ],
+    "links": [
+      { "id": "init-intent", "fromElementId": "init", "toElementId": "intent", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "intent-ground", "fromElementId": "intent", "toElementId": "ground", "name": "probe_hit==0->SAMPLE", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "ground-gen", "fromElementId": "ground", "toElementId": "generate", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "gen-exec", "fromElementId": "generate", "toElementId": "execute", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "exec-emit", "fromElementId": "execute", "toElementId": "emit", "name": "true", "type": "task2-line", "color": "#557575", "points": [] }
+    ]
+  },
+  "sub_flows": [
+    {
+      "id": "@course/AUTO_SUB_G1_P1",
+      "name": "Ground filter values",
+      "type": "flow",
+      "params": [{ "name": "state", "type": "String", "notnull": true }],
+      "results": [{ "name": "state", "type": "String", "notnull": true }],
+      "nodes": [
+        { "id": "lookup", "type": "flow", "reference": "@course/ATOM_LOOKUP", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "probe_hit", "type": "Integer", "notnull": true }] },
+        { "id": "sample", "type": "flow", "reference": "@course/ATOM_SAMPLE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] }
+      ],
+      "routes": [
+        { "source": "start", "target": "lookup", "condition": "true" },
+        { "source": "lookup", "target": "end", "condition": "probe_hit==1" },
+        { "source": "lookup", "target": "sample", "condition": "probe_hit==0" },
+        { "source": "lookup", "target": "sample", "condition": "default" },
+        { "source": "sample", "target": "end", "condition": "true" }
+      ]
+    }
+  ],
+  "flow": {
+    "id": "@course/AUTO_FLOW_G1_P1",
+    "name": "Grounded SQL query",
+    "type": "flow",
+    "params": [],
+    "results": [{ "name": "result", "type": "String", "notnull": true }],
+    "nodes": [
+      { "id": "init", "type": "flow", "reference": "@course/ATOM_INIT", "params": [], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "intent", "type": "flow", "reference": "@course/ATOM_INTENT", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "ground", "type": "flow", "reference": "@course/AUTO_SUB_G1_P1", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "generate", "type": "flow", "reference": "@course/ATOM_GENERATE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "execute", "type": "flow", "reference": "@course/ATOM_EXECUTE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "exec_ok", "type": "Integer", "notnull": true }, { "name": "row_count", "type": "Integer", "notnull": true }] },
+      { "id": "emit", "type": "flow", "reference": "@course/ATOM_EMIT", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "result", "type": "String", "notnull": true }] }
+    ],
+    "routes": [
+      { "source": "start", "target": "init", "condition": "true" },
+      { "source": "init", "target": "intent", "condition": "true" },
+      { "source": "intent", "target": "ground", "condition": "true" },
+      { "source": "ground", "target": "generate", "condition": "true" },
+      { "source": "generate", "target": "execute", "condition": "true" },
+      { "source": "execute", "target": "emit", "condition": "true" },
+      { "source": "emit", "target": "end", "condition": "true" }
+    ]
+  }
+}

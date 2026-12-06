@@ -1,28 +1,44 @@
 'use client';
 
-import VisualDiagram, { type ViewState, type VisualCanvasConfig, type VisualDiagramHandle,
-  type VisualElementProps } from '@horsecoder/visual-core';
+import VisualDiagram, {
+  type ViewState,
+  type VisualCanvasConfig,
+  type VisualDiagramHandle,
+  type VisualElementProps,
+} from '@horsecoder/visual-core';
 import { useEffect, useRef, useState } from 'react';
-import { flowRunFacade, runDynamicCourse, type DynamicRunResult } from '@/src/flows/com.horsecoder.common.whuTalent.dataTesting.core/Run';
+import {
+  execAutoFlow,
+  fetchAutoCatalog,
+  fetchDatasetSample,
+  flowRunFacade,
+  registerAutoFlow,
+  type AutoExecResult,
+  type AutoSkillContract,
+  type DatasetSampleResult,
+} from '@/src/flows/com.horsecoder.common.whuTalent.dataTesting.core/Run';
 import { courseCases } from './case-options';
 import QueryResult, { QueryOutput, type QueryScore } from './QueryResult';
 import styles from './course-cases.module.css';
 
 type Side = 'pre' | 'post';
-type RunMode = 'fixed' | 'dynamic' | 'canvas';
-const planningNotes: Record<string, string> = {
-  case1: 'Use a schema-grounded output contract to separate requested person fields from filter-only fields.',
-  case2: 'Use exact or normalized evidence from the column storing the named value.',
-  case3: 'Look up the original term in its actual filter column and use verified same-column evidence.',
-  case4: 'Verify the storage type and values of the status predicate. Choose sampling or literal lookup as appropriate to the schema.',
-  case5: 'Check the count grain and how entities without matching detail rows enter the result.',
-  case6: 'Check how name fields are represented in the current schema and preserve the requested output grain.',
-  case7: 'Check the ranking grain, repeated records, requested sort direction and the role of the limit.',
-  case8: 'Bind the ordering to the field available in the current schema and check the sort direction against its meaning.',
-  case9: 'Resolve the correct value and column, and preserve the entity scope of the requested join.',
-  case10: 'Verify the filter encoding and determine whether the question counts people or event rows.',
+type RunMode = 'route_a' | 'fixed_ref';
+type PresetKey = 'g3-evolved' | 'g0-minimal' | 'g1-grounded' | 'g2-verified-loop';
+
+type CaseView = ViewState & {
+  title: string;
+  samples: Record<Side, { id: string; question: string }>;
 };
-type CaseView = ViewState & { title: string; samples: Record<Side, { id: string; question: string }> };
+
+type RouteAPreset = {
+  id: PresetKey;
+  title: string;
+  description: string;
+  view: ViewState;
+  sub_flows: Record<string, unknown>[];
+  flow: Record<string, unknown> & { id: string };
+};
+
 type CourseResult = {
   run_id: string;
   course_flow_id: string;
@@ -30,13 +46,20 @@ type CourseResult = {
   steps: { id: string; output: unknown }[];
 };
 
+const PRESETS: { id: PresetKey; label: string }[] = [
+  { id: 'g3-evolved', label: 'G3 · 扩大演化最优复合流 (AUTO_FLOW_G3_P2)' },
+  { id: 'g1-grounded', label: 'G1 · 先导演化分支流 (AUTO_FLOW_G1_P1)' },
+  { id: 'g0-minimal', label: 'G0 · 最小原子基线流 (AUTO_FLOW_G0)' },
+  { id: 'g2-verified-loop', label: 'G2 · Schema Linking + 自检修复循环' },
+];
+
 function NodeCard({ element }: VisualElementProps) {
   return <div className={styles.node}>{element.state.name}</div>;
 }
 
 const config: VisualCanvasConfig = {
   elementConfig: { components: { 'task2-card': { component: NodeCard, minSize: { width: 210, height: 56 } } } },
-  linkConfig: { components: { 'task2-line': { hasArrow: true, showName: false } } },
+  linkConfig: { components: { 'task2-line': { hasArrow: true, showName: true } } },
   toolbarConfig: [],
   globalConfig: { gridSize: 25 },
 };
@@ -46,14 +69,20 @@ const rowGap = 126;
 export default function CourseCases({ initialCase }: { initialCase: string }) {
   const diagram = useRef<VisualDiagramHandle>(null);
   const surface = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<RunMode>('route_a');
+  const [presetId, setPresetId] = useState<PresetKey>('g3-evolved');
+  const [preset, setPreset] = useState<RouteAPreset>();
   const [caseId, setCaseId] = useState(initialCase);
-  const [view, setView] = useState<CaseView>();
+  const [caseView, setCaseView] = useState<CaseView>();
   const [side, setSide] = useState<Side>('post');
-  const [mode, setMode] = useState<RunMode>('fixed');
-  const [dynamic, setDynamic] = useState<DynamicRunResult>();
+  const [customSampleId, setCustomSampleId] = useState('');
+  const [loadedDataset, setLoadedDataset] = useState<DatasetSampleResult>();
+  const [catalog, setCatalog] = useState<AutoSkillContract[]>([]);
+  const [regStatus, setRegStatus] = useState<string>('');
+  const [autoResult, setAutoResult] = useState<AutoExecResult>();
+  const [fixedResult, setFixedResult] = useState<CourseResult>();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<CourseResult>();
   const [columns, setColumns] = useState(1);
 
   useEffect(() => {
@@ -68,49 +97,109 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
 
   useEffect(() => {
     const abort = new AbortController();
-    setView(undefined);
-    setResult(undefined);
-    setDynamic(undefined);
     setError('');
+    setAutoResult(undefined);
+    setFixedResult(undefined);
     fetch(`/task2-cases/${caseId}.json`, { signal: abort.signal })
-      .then(async response => {
+      .then(async (response) => {
         if (!response.ok) throw new Error(`无法加载 ${caseId}（HTTP ${response.status}）`);
-        const loaded = await response.json() as CaseView;
-        if (abort.signal.aborted) return;
-        setView(loaded);
+        const loaded = (await response.json()) as CaseView;
+        if (!abort.signal.aborted) {
+          setCaseView(loaded);
+          setLoadedDataset(undefined);
+        }
       })
-      .catch(failure => { if (!abort.signal.aborted) setError(String(failure)); });
+      .catch((failure) => { if (!abort.signal.aborted) setError(String(failure)); });
     return () => abort.abort();
   }, [caseId]);
 
   useEffect(() => {
-    if (!view) return;
-    diagram.current?.setView({ ...view, elements: view.elements.map((element, index) => {
-      const row = Math.floor(index / columns);
-      const cell = index % columns;
-      const column = row % 2 ? columns - cell - 1 : cell;
-      return { ...element, x: 76 + column * columnGap, y: 58 + row * rowGap };
-    }) });
-  }, [columns, view]);
+    const abort = new AbortController();
+    setError('');
+    setRegStatus('');
+    setAutoResult(undefined);
+    fetch(`/route-a-flows/${presetId}.json`, { signal: abort.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`无法加载流程预设 ${presetId}（HTTP ${response.status}）`);
+        const loaded = (await response.json()) as RouteAPreset;
+        if (!abort.signal.aborted) setPreset(loaded);
+      })
+      .catch((failure) => { if (!abort.signal.aborted) setError(String(failure)); });
+    return () => abort.abort();
+  }, [presetId]);
+
+  const activeView = mode === 'route_a' ? preset?.view : caseView;
+
+  useEffect(() => {
+    if (!activeView) return;
+    diagram.current?.setView({
+      ...activeView,
+      elements: activeView.elements.map((element: ViewState['elements'][number], index: number) => {
+        const row = Math.floor(index / columns);
+        const cell = index % columns;
+        const column = row % 2 ? columns - cell - 1 : cell;
+        return { ...element, x: 76 + column * columnGap, y: 58 + row * rowGap };
+      }),
+    });
+  }, [columns, activeView]);
+
+  const activeSampleId = loadedDataset?.sample_id ?? caseView?.samples[side].id ?? '';
+  const activeQuestion = loadedDataset?.question ?? caseView?.samples[side].question ?? '';
+
+  async function refreshCatalog() {
+    setError('');
+    try {
+      const reply = await fetchAutoCatalog();
+      if (reply.error) throw new Error(reply.error);
+      setCatalog(reply.registry ?? []);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    }
+  }
+
+  async function loadSampleFromBackend() {
+    const trimmed = customSampleId.trim();
+    if (!trimmed) return;
+    setError('');
+    try {
+      const sample = await fetchDatasetSample(trimmed);
+      setLoadedDataset(sample);
+      setAutoResult(undefined);
+      setFixedResult(undefined);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    }
+  }
 
   async function run() {
-    const displayed = diagram.current?.getView();
-    if (!view || (mode !== 'dynamic' && !displayed)) return;
+    if (!activeSampleId) return;
     setRunning(true);
     setError('');
-    setResult(undefined);
-    setDynamic(undefined);
-    const sample_id = view.samples[side].id;
+    setAutoResult(undefined);
+    setFixedResult(undefined);
     try {
-      if (mode === 'fixed' && displayed) {
-        const structure = JSON.stringify({ ...displayed, id: view.id, sample_id });
+      if (mode === 'fixed_ref') {
+        const displayed = diagram.current?.getView();
+        if (!caseView || !displayed) return;
+        const structure = JSON.stringify({ ...displayed, id: caseView.id, sample_id: activeSampleId });
         const response = await flowRunFacade({ structure });
-        setResult(JSON.parse(response.result) as CourseResult);
+        setFixedResult(JSON.parse(response.result) as CourseResult);
       } else {
-        const structure = mode === 'canvas' && displayed
-          ? { ...displayed, id: view.id, planning_note: planningNotes[view.id] }
-          : null;
-        setDynamic(await runDynamicCourse({ action: 'run', sample_id, structure }));
+        if (!preset) return;
+        const statuses: string[] = [];
+        for (const sub of preset.sub_flows) {
+          const subRes = await registerAutoFlow(sub, 'subflow', true);
+          if (subRes.error) throw new Error(subRes.error);
+          statuses.push(`${String(sub.id)}: ${subRes.status}`);
+          if (subRes.registry) setCatalog(subRes.registry);
+        }
+        const flowRes = await registerAutoFlow(preset.flow, 'flow', true);
+        if (flowRes.error) throw new Error(flowRes.error);
+        statuses.push(`${preset.flow.id}: ${flowRes.status}`);
+        if (flowRes.registry) setCatalog(flowRes.registry);
+        setRegStatus(statuses.join(' | '));
+        const exec = await execAutoFlow(activeSampleId, preset.flow.id);
+        setAutoResult(exec);
       }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
@@ -119,62 +208,168 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     }
   }
 
-  const rows = Math.ceil((view?.elements.length ?? 3) / columns);
-  return <main className={styles.page}>
-    <header>
-      <div className={styles.heading}><h1>Dr.Spider 十题验收</h1></div>
-      <div className={styles.controls}>
-        <label>案例 <select aria-label="案例" value={caseId} disabled={running} onChange={event => setCaseId(event.target.value)}>
-          {courseCases.map(item => <option key={item.id} value={item.id}>{item.id} · {item.title}</option>)}
-        </select></label>
-        <label>题面 <select aria-label="题面" value={side} disabled={running} onChange={event => {
-          setSide(event.target.value as Side);
-          setResult(undefined);
-          setDynamic(undefined);
-          setError('');
-        }}>
-          <option value="pre">扰动前（pre）</option><option value="post">扰动后（post）</option>
-        </select></label>
-        <label>运行模式 <select value={mode} disabled={running} onChange={event => {
-          setMode(event.target.value as RunMode);
-          setResult(undefined);
-          setDynamic(undefined);
-          setError('');
-        }}>
-          <option value="fixed">固定人工流程</option>
-          <option value="dynamic">LLM 动态编排 · 无人工结构</option>
-          <option value="canvas">LLM 动态编排 · 使用当前画布结构</option>
-        </select></label>
-        <button type="button" onClick={run} disabled={!view || running}>运行</button>
-        <a href={`/task2-cases/${caseId}.json`} download>下载前端 JSON</a>
-      </div>
-      {view && <p className={styles.question}>{view.samples[side].question}<small>{view.samples[side].id}</small></p>}
-    </header>
-    <section aria-labelledby="course-case-flow">
-      <div className={styles.flowHeading}><h2 id="course-case-flow">编排流程</h2><span>同一编排运行 pre 和 post · Thinking high</span></div>
-      <div className={styles.canvas} ref={surface} style={{ height: Math.max(332, 88 + rows * rowGap) }}>
-        <VisualDiagram ref={diagram} canvasConfig={config} />
-      </div>
-    </section>
-    {running && <p role="status">课程后端正在执行…</p>}
-    {error && <p role="alert">{error}</p>}
-    {dynamic && <section className={styles.result} aria-label="动态编排结果">
-      <h2>动态编排结果</h2>
-      <p>运行 ID <code>{dynamic.run_id}</code></p>
-      <p>addFlow 注册 · {dynamic.registration?.passed === true ? '成功'
-        : dynamic.registration?.passed === false ? '未成功' : '状态不可用'}</p>
-      <p>实际 Skill 顺序 · {dynamic.skill_sequence?.length ? dynamic.skill_sequence.join(' → ') : '无执行记录'}</p>
-      {dynamic.error && <p role="alert">{dynamic.error}</p>}
-      {dynamic.result?.error && <p role="alert">{dynamic.result.error}</p>}
-      <div className={styles.dynamicQuery}><QueryOutput query={dynamic.result} /></div>
-    </section>}
-    {result && <section className={styles.result} aria-label="运行结果">
-      <h2>运行结果</h2>
-      <QueryResult score={result.score} output={result.steps.at(-1)?.output} />
-      <details><summary>查看节点输出与运行标识</summary>
-        <p>课程编排 <code>{result.course_flow_id}</code> · 运行 ID <code>{result.run_id}</code></p>
-        <pre>{JSON.stringify(result.steps, null, 2)}</pre>
-      </details>
-    </section>}
-  </main>;
+  const rows = Math.ceil((activeView?.elements.length ?? 4) / columns);
+  const downloadHref = mode === 'route_a' ? `/route-a-flows/${presetId}.json` : `/task2-cases/${caseId}.json`;
+
+  return (
+    <main className={styles.page}>
+      <header>
+        <div className={styles.heading}>
+          <h1>Dr.Spider · 自底向上原子编排与演进工作台</h1>
+          <span>无人工经验注入 · 全部 Skill 在 FlowEngine 内注册执行</span>
+        </div>
+        <div className={styles.controls}>
+          <label>
+            运行模式
+            <select
+              value={mode}
+              disabled={running}
+              onChange={(event) => {
+                setMode(event.target.value as RunMode);
+                setAutoResult(undefined);
+                setFixedResult(undefined);
+                setError('');
+              }}
+            >
+              <option value="route_a">路线 A · 原子与演化复合流</option>
+              <option value="fixed_ref">历史参照 · 任务 2 固定流程</option>
+            </select>
+          </label>
+          {mode === 'route_a' && (
+            <label>
+              对齐流程结构
+              <select
+                value={presetId}
+                disabled={running}
+                onChange={(event) => setPresetId(event.target.value as PresetKey)}
+              >
+                {PRESETS.map((item) => (
+                  <option key={item.id} value={item.id}>{item.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            代表题目
+            <select
+              aria-label="代表题目"
+              value={caseId}
+              disabled={running}
+              onChange={(event) => setCaseId(event.target.value)}
+            >
+              {courseCases.map((item) => (
+                <option key={item.id} value={item.id}>{item.id} · {item.title}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            题面
+            <select
+              aria-label="题面"
+              value={side}
+              disabled={running}
+              onChange={(event) => {
+                setSide(event.target.value as Side);
+                setLoadedDataset(undefined);
+                setAutoResult(undefined);
+                setFixedResult(undefined);
+                setError('');
+              }}
+            >
+              <option value="pre">扰动前（pre）</option>
+              <option value="post">扰动后（post）</option>
+            </select>
+          </label>
+          <label>
+            任意样本 ID（可选）
+            <input
+              type="text"
+              value={customSampleId}
+              disabled={running}
+              placeholder="如 DB_DBcontent_equivalence-00047-post"
+              onChange={(event) => setCustomSampleId(event.target.value)}
+            />
+          </label>
+          <button type="button" onClick={loadSampleFromBackend} disabled={running || !customSampleId.trim()}>
+            读取题面
+          </button>
+          <button type="button" onClick={refreshCatalog} disabled={running}>
+            拉取 Skill 目录
+          </button>
+          <button type="button" onClick={run} disabled={!activeSampleId || running}>
+            运行
+          </button>
+          <a href={downloadHref} download>下载对齐 JSON</a>
+        </div>
+        {activeQuestion && (
+          <p className={styles.question}>
+            {activeQuestion}
+            <small>{activeSampleId}{loadedDataset ? ` · db=${loadedDataset.db_id}` : ''}</small>
+          </p>
+        )}
+      </header>
+
+      <section aria-labelledby="course-case-flow">
+        <div className={styles.flowHeading}>
+          <h2 id="course-case-flow">
+            {mode === 'route_a' ? (preset?.title ?? '路线 A 流程结构') : '任务 2 历史固定参照流程'}
+          </h2>
+          <span>
+            {mode === 'route_a'
+              ? (preset?.description ?? '节点 ID 与后端 @course/ATOM_* / @course/AUTO_SUB_* 契约一一对齐')
+              : '仅作历史对比基准，不再作为方法'}
+          </span>
+        </div>
+        <div className={styles.canvas} ref={surface} style={{ height: Math.max(332, 88 + rows * rowGap) }}>
+          <VisualDiagram ref={diagram} canvasConfig={config} />
+        </div>
+      </section>
+
+      {running && <p role="status">课程 FlowEngine 正在执行…</p>}
+      {error && <p role="alert">{error}</p>}
+
+      {catalog.length > 0 && (
+        <section className={styles.result} aria-label="引擎 Skill 目录">
+          <h2>AUTO_RETRIEVE 引擎可用 Skill 目录（共 {catalog.length} 个）</h2>
+          <p>
+            原子 Skill（{catalog.filter((s) => s.kind === 'atomic').length}）：{' '}
+            {catalog.filter((s) => s.kind === 'atomic').map((s) => s.id).join(', ')}
+          </p>
+          {catalog.some((s) => s.kind === 'composite') && (
+            <p>
+              复合子流程（{catalog.filter((s) => s.kind === 'composite').length}）：{' '}
+              {catalog.filter((s) => s.kind === 'composite').map((s) => s.id).join(', ')}
+            </p>
+          )}
+        </section>
+      )}
+
+      {autoResult && (
+        <section className={styles.result} aria-label="路线 A 执行结果">
+          <h2>路线 A 执行结果</h2>
+          <p>运行 ID <code>{autoResult.run_id}</code> · 流程 <code>{autoResult.flow_id}</code></p>
+          {regStatus && <p>addFlow 注册状态 · {regStatus}</p>}
+          <p>
+            执行步数 · {autoResult.step_count ?? 0} · 实际路径 ·{' '}
+            {autoResult.skill_sequence?.length ? autoResult.skill_sequence.join(' → ') : '无执行记录'}
+          </p>
+          {autoResult.error && <p role="alert">{autoResult.error}</p>}
+          {autoResult.result?.error && <p role="alert">{autoResult.result.error}</p>}
+          <div className={styles.dynamicQuery}><QueryOutput query={autoResult.result} /></div>
+        </section>
+      )}
+
+      {fixedResult && (
+        <section className={styles.result} aria-label="历史参照结果">
+          <h2>历史固定流程参照结果</h2>
+          <QueryResult score={fixedResult.score} output={fixedResult.steps.at(-1)?.output} />
+          <details>
+            <summary>查看节点输出与运行标识</summary>
+            <p>课程编排 <code>{fixedResult.course_flow_id}</code> · 运行 ID <code>{fixedResult.run_id}</code></p>
+            <pre>{JSON.stringify(fixedResult.steps, null, 2)}</pre>
+          </details>
+        </section>
+      )}
+    </main>
+  );
 }

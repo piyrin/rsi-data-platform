@@ -1,0 +1,80 @@
+{
+  "id": "g0-minimal",
+  "title": "G0 · 最小原子基线流",
+  "description": "4 个数据库无关原子 Skill 线性组合，不含人工经验与先验提示。",
+  "view": {
+    "id": "g0-minimal",
+    "elements": [
+      {
+        "id": "init",
+        "name": "初始化状态 (@course/ATOM_INIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_INIT" } } }
+      },
+      {
+        "id": "generate",
+        "name": "生成 SQL (@course/ATOM_GENERATE)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_GENERATE" } } }
+      },
+      {
+        "id": "execute",
+        "name": "只读执行 (@course/ATOM_EXECUTE)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EXECUTE" } } }
+      },
+      {
+        "id": "emit",
+        "name": "输出结果 (@course/ATOM_EMIT)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EMIT" } } }
+      }
+    ],
+    "links": [
+      { "id": "init-gen", "fromElementId": "init", "toElementId": "generate", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "gen-exec", "fromElementId": "generate", "toElementId": "execute", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "exec-emit", "fromElementId": "execute", "toElementId": "emit", "name": "true", "type": "task2-line", "color": "#557575", "points": [] }
+    ]
+  },
+  "sub_flows": [],
+  "flow": {
+    "id": "@course/AUTO_FLOW_G0",
+    "name": "AUTO_FLOW_G0",
+    "type": "flow",
+    "params": [],
+    "results": [{ "name": "result", "type": "String", "notnull": true }],
+    "nodes": [
+      { "id": "init", "type": "flow", "reference": "@course/ATOM_INIT", "params": [], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "generate", "type": "flow", "reference": "@course/ATOM_GENERATE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "execute", "type": "flow", "reference": "@course/ATOM_EXECUTE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "exec_ok", "type": "Integer", "notnull": true }, { "name": "row_count", "type": "Integer", "notnull": true }] },
+      { "id": "emit", "type": "flow", "reference": "@course/ATOM_EMIT", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "result", "type": "String", "notnull": true }] }
+    ],
+    "routes": [
+      { "source": "start", "target": "init", "condition": "true" },
+      { "source": "init", "target": "generate", "condition": "true" },
+      { "source": "generate", "target": "execute", "condition": "true" },
+      { "source": "execute", "target": "emit", "condition": "true" },
+      { "source": "emit", "target": "end", "condition": "true" }
+    ]
+  }
+}

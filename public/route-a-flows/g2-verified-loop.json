@@ -1,0 +1,171 @@
+{
+  "id": "g2-verified-loop",
+  "title": "G2 · Schema Linking + 有界输出自检修复循环流",
+  "description": "复用了 @course/AUTO_SUB_G1_P1，并组合 CHESS 风格的 @course/ATOM_SCHEMA_LINK 与 @course/ATOM_OUTPUT_CHECK 有界修复循环。",
+  "view": {
+    "id": "g2-verified-loop",
+    "elements": [
+      {
+        "id": "init",
+        "name": "初始化 (@course/ATOM_INIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_INIT" } } }
+      },
+      {
+        "id": "schema_link",
+        "name": "Schema 链接 (@course/ATOM_SCHEMA_LINK)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_SCHEMA_LINK" } } }
+      },
+      {
+        "id": "intent",
+        "name": "意图识别 (@course/ATOM_INTENT)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_INTENT" } } }
+      },
+      {
+        "id": "ground",
+        "name": "值查验子流程 (@course/AUTO_SUB_G1_P1)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 184,
+        "color": "#1d4e89",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/AUTO_SUB_G1_P1" } } }
+      },
+      {
+        "id": "generate",
+        "name": "生成 SQL (@course/ATOM_GENERATE)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_GENERATE" } } }
+      },
+      {
+        "id": "execute",
+        "name": "只读执行 (@course/ATOM_EXECUTE)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EXECUTE" } } }
+      },
+      {
+        "id": "check",
+        "name": "输出契约自检 (@course/ATOM_OUTPUT_CHECK)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_OUTPUT_CHECK" } } }
+      },
+      {
+        "id": "repair",
+        "name": "SQL 修复 (@course/ATOM_REPAIR)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_REPAIR" } } }
+      },
+      {
+        "id": "emit",
+        "name": "输出结果 (@course/ATOM_EMIT)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": { "data": { "type": "task2-node", "detail": { "kind": "@course/ATOM_EMIT" } } }
+      }
+    ],
+    "links": [
+      { "id": "init-link", "fromElementId": "init", "toElementId": "schema_link", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "link-intent", "fromElementId": "schema_link", "toElementId": "intent", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "intent-ground", "fromElementId": "intent", "toElementId": "ground", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "ground-gen", "fromElementId": "ground", "toElementId": "generate", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "gen-exec", "fromElementId": "generate", "toElementId": "execute", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "exec-check", "fromElementId": "execute", "toElementId": "check", "name": "true", "type": "task2-line", "color": "#557575", "points": [] },
+      { "id": "check-repair", "fromElementId": "check", "toElementId": "repair", "name": "output_ok==0", "type": "task2-line", "color": "#b45309", "points": [] },
+      { "id": "repair-exec", "fromElementId": "repair", "toElementId": "execute", "name": "true", "type": "task2-line", "color": "#b45309", "points": [] },
+      { "id": "check-emit", "fromElementId": "check", "toElementId": "emit", "name": "output_ok==1", "type": "task2-line", "color": "#557575", "points": [] }
+    ]
+  },
+  "sub_flows": [
+    {
+      "id": "@course/AUTO_SUB_G1_P1",
+      "name": "Ground filter values",
+      "type": "flow",
+      "params": [{ "name": "state", "type": "String", "notnull": true }],
+      "results": [{ "name": "state", "type": "String", "notnull": true }],
+      "nodes": [
+        { "id": "lookup", "type": "flow", "reference": "@course/ATOM_LOOKUP", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "probe_hit", "type": "Integer", "notnull": true }] },
+        { "id": "sample", "type": "flow", "reference": "@course/ATOM_SAMPLE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] }
+      ],
+      "routes": [
+        { "source": "start", "target": "lookup", "condition": "true" },
+        { "source": "lookup", "target": "end", "condition": "probe_hit==1" },
+        { "source": "lookup", "target": "sample", "condition": "probe_hit==0" },
+        { "source": "lookup", "target": "sample", "condition": "default" },
+        { "source": "sample", "target": "end", "condition": "true" }
+      ]
+    }
+  ],
+  "flow": {
+    "id": "@course/AUTO_FLOW_G2_VERIFIED",
+    "name": "Verified SQL loop",
+    "type": "flow",
+    "params": [],
+    "results": [{ "name": "result", "type": "String", "notnull": true }],
+    "nodes": [
+      { "id": "init", "type": "flow", "reference": "@course/ATOM_INIT", "params": [], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "schema_link", "type": "flow", "reference": "@course/ATOM_SCHEMA_LINK", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "intent", "type": "flow", "reference": "@course/ATOM_INTENT", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "ground", "type": "flow", "reference": "@course/AUTO_SUB_G1_P1", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "generate", "type": "flow", "reference": "@course/ATOM_GENERATE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "execute", "type": "flow", "reference": "@course/ATOM_EXECUTE", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "exec_ok", "type": "Integer", "notnull": true }, { "name": "row_count", "type": "Integer", "notnull": true }] },
+      { "id": "check", "type": "flow", "reference": "@course/ATOM_OUTPUT_CHECK", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }, { "name": "output_ok", "type": "Integer", "notnull": true }] },
+      { "id": "repair", "type": "flow", "reference": "@course/ATOM_REPAIR", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "state", "type": "String", "notnull": true }] },
+      { "id": "emit", "type": "flow", "reference": "@course/ATOM_EMIT", "params": [{ "name": "state", "type": "String", "notnull": true }], "results": [{ "name": "result", "type": "String", "notnull": true }] }
+    ],
+    "routes": [
+      { "source": "start", "target": "init", "condition": "true" },
+      { "source": "init", "target": "schema_link", "condition": "true" },
+      { "source": "schema_link", "target": "intent", "condition": "true" },
+      { "source": "intent", "target": "ground", "condition": "true" },
+      { "source": "ground", "target": "generate", "condition": "true" },
+      { "source": "generate", "target": "execute", "condition": "true" },
+      { "source": "execute", "target": "check", "condition": "true" },
+      { "source": "check", "target": "repair", "condition": "output_ok==0" },
+      { "source": "check", "target": "emit", "condition": "output_ok==1" },
+      { "source": "repair", "target": "execute", "condition": "true" },
+      { "source": "emit", "target": "end", "condition": "true" }
+    ]
+  }
+}

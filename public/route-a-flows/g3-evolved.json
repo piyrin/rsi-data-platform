@@ -1,0 +1,732 @@
+{
+  "id": "g3-evolved",
+  "title": "G3 · 扩大演化最优复合流 (@course/AUTO_FLOW_G3_P2)",
+  "description": "经 AFlow/ADAS/UCT 4 代自主演化胜出（evo-test 48 题 45.8% → 70.8%，p=0.00183）：复合子流程 AUTO_SUB_G2_P1（意图+Schema链接+查值采样）+ AUTO_SUB_G3_P2（row_count==0 触发诊断修复循环）+ ATOM_OUTPUT_CHECK 输出契约自检循环。",
+  "view": {
+    "id": "g3-evolved",
+    "elements": [
+      {
+        "id": "init",
+        "name": "初始化 (@course/ATOM_INIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_INIT"
+            }
+          }
+        }
+      },
+      {
+        "id": "ground",
+        "name": "复合链接与取证子流程 (@course/AUTO_SUB_G2_P1)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 58,
+        "color": "#1d4e89",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/AUTO_SUB_G2_P1"
+            }
+          }
+        }
+      },
+      {
+        "id": "generate",
+        "name": "生成 SQL (@course/ATOM_GENERATE)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_GENERATE"
+            }
+          }
+        }
+      },
+      {
+        "id": "exec_empty",
+        "name": "执行与空结果诊断循环 (@course/AUTO_SUB_G3_P2)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 184,
+        "color": "#1d4e89",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/AUTO_SUB_G3_P2"
+            }
+          }
+        }
+      },
+      {
+        "id": "check",
+        "name": "输出契约自检 (@course/ATOM_OUTPUT_CHECK)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_OUTPUT_CHECK"
+            }
+          }
+        }
+      },
+      {
+        "id": "repair",
+        "name": "SQL 修复 (@course/ATOM_REPAIR)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_REPAIR"
+            }
+          }
+        }
+      },
+      {
+        "id": "reexecute",
+        "name": "修复后重执行 (@course/ATOM_EXECUTE)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_EXECUTE"
+            }
+          }
+        }
+      },
+      {
+        "id": "emit",
+        "name": "输出结果 (@course/ATOM_EMIT)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_EMIT"
+            }
+          }
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "init-ground",
+        "fromElementId": "init",
+        "toElementId": "ground",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "ground-gen",
+        "fromElementId": "ground",
+        "toElementId": "generate",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "gen-exec",
+        "fromElementId": "generate",
+        "toElementId": "exec_empty",
+        "name": "row_count==0->DIAGNOSE",
+        "type": "task2-line",
+        "color": "#1d4e89",
+        "points": []
+      },
+      {
+        "id": "exec-check",
+        "fromElementId": "exec_empty",
+        "toElementId": "check",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "check-repair",
+        "fromElementId": "check",
+        "toElementId": "repair",
+        "name": "output_ok==0",
+        "type": "task2-line",
+        "color": "#b45309",
+        "points": []
+      },
+      {
+        "id": "repair-reexec",
+        "fromElementId": "repair",
+        "toElementId": "reexecute",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#b45309",
+        "points": []
+      },
+      {
+        "id": "reexec-check",
+        "fromElementId": "reexecute",
+        "toElementId": "check",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#b45309",
+        "points": []
+      },
+      {
+        "id": "check-emit",
+        "fromElementId": "check",
+        "toElementId": "emit",
+        "name": "output_ok==1",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      }
+    ]
+  },
+  "sub_flows": [
+    {
+      "id": "@course/AUTO_SUB_G2_P1",
+      "name": "Ground with value samples",
+      "type": "flow",
+      "params": [
+        {
+          "name": "state",
+          "type": "String",
+          "notnull": true
+        }
+      ],
+      "results": [
+        {
+          "name": "state",
+          "type": "String",
+          "notnull": true
+        }
+      ],
+      "nodes": [
+        {
+          "id": "intent",
+          "type": "flow",
+          "reference": "@course/ATOM_INTENT",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ]
+        },
+        {
+          "id": "link",
+          "type": "flow",
+          "reference": "@course/ATOM_SCHEMA_LINK",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ]
+        },
+        {
+          "id": "lookup",
+          "type": "flow",
+          "reference": "@course/ATOM_LOOKUP",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            },
+            {
+              "name": "probe_hit",
+              "type": "Integer",
+              "notnull": true
+            }
+          ]
+        },
+        {
+          "id": "sample",
+          "type": "flow",
+          "reference": "@course/ATOM_SAMPLE",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "source": "start",
+          "target": "intent",
+          "condition": "true"
+        },
+        {
+          "source": "intent",
+          "target": "link",
+          "condition": "true"
+        },
+        {
+          "source": "link",
+          "target": "lookup",
+          "condition": "true"
+        },
+        {
+          "source": "lookup",
+          "target": "sample",
+          "condition": "probe_hit==0"
+        },
+        {
+          "source": "lookup",
+          "target": "sample",
+          "condition": "probe_hit==1"
+        },
+        {
+          "source": "lookup",
+          "target": "sample",
+          "condition": "default"
+        },
+        {
+          "source": "sample",
+          "target": "end",
+          "condition": "true"
+        }
+      ]
+    },
+    {
+      "id": "@course/AUTO_SUB_G3_P2",
+      "name": "Diagnose empty execution",
+      "type": "flow",
+      "params": [
+        {
+          "name": "state",
+          "type": "String",
+          "notnull": true
+        }
+      ],
+      "results": [
+        {
+          "name": "state",
+          "type": "String",
+          "notnull": true
+        }
+      ],
+      "nodes": [
+        {
+          "id": "execute",
+          "type": "flow",
+          "reference": "@course/ATOM_EXECUTE",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            },
+            {
+              "name": "exec_ok",
+              "type": "Integer",
+              "notnull": true
+            },
+            {
+              "name": "row_count",
+              "type": "Integer",
+              "notnull": true
+            }
+          ]
+        },
+        {
+          "id": "diagnose",
+          "type": "flow",
+          "reference": "@course/ATOM_DIAGNOSE",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            },
+            {
+              "name": "needs_repair",
+              "type": "Integer",
+              "notnull": true
+            }
+          ]
+        },
+        {
+          "id": "repair",
+          "type": "flow",
+          "reference": "@course/ATOM_REPAIR",
+          "params": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ],
+          "results": [
+            {
+              "name": "state",
+              "type": "String",
+              "notnull": true
+            }
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "source": "start",
+          "target": "execute",
+          "condition": "true"
+        },
+        {
+          "source": "execute",
+          "target": "diagnose",
+          "condition": "row_count==0"
+        },
+        {
+          "source": "execute",
+          "target": "end",
+          "condition": "default"
+        },
+        {
+          "source": "diagnose",
+          "target": "repair",
+          "condition": "needs_repair==1"
+        },
+        {
+          "source": "diagnose",
+          "target": "end",
+          "condition": "needs_repair==0"
+        },
+        {
+          "source": "diagnose",
+          "target": "end",
+          "condition": "default"
+        },
+        {
+          "source": "repair",
+          "target": "execute",
+          "condition": "true"
+        }
+      ]
+    }
+  ],
+  "flow": {
+    "id": "@course/AUTO_FLOW_G3_P2",
+    "name": "Check empty results",
+    "type": "flow",
+    "params": [],
+    "results": [
+      {
+        "name": "result",
+        "type": "String",
+        "notnull": true
+      }
+    ],
+    "nodes": [
+      {
+        "id": "init",
+        "type": "flow",
+        "reference": "@course/ATOM_INIT",
+        "params": [],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "ground",
+        "type": "flow",
+        "reference": "@course/AUTO_SUB_G2_P1",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "generate",
+        "type": "flow",
+        "reference": "@course/ATOM_GENERATE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "empty_check",
+        "type": "flow",
+        "reference": "@course/AUTO_SUB_G3_P2",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "check",
+        "type": "flow",
+        "reference": "@course/ATOM_OUTPUT_CHECK",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          },
+          {
+            "name": "output_ok",
+            "type": "Integer",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "repair",
+        "type": "flow",
+        "reference": "@course/ATOM_REPAIR",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "execute",
+        "type": "flow",
+        "reference": "@course/ATOM_EXECUTE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          },
+          {
+            "name": "exec_ok",
+            "type": "Integer",
+            "notnull": true
+          },
+          {
+            "name": "row_count",
+            "type": "Integer",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "emit",
+        "type": "flow",
+        "reference": "@course/ATOM_EMIT",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "result",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "source": "start",
+        "target": "init",
+        "condition": "true"
+      },
+      {
+        "source": "init",
+        "target": "ground",
+        "condition": "true"
+      },
+      {
+        "source": "ground",
+        "target": "generate",
+        "condition": "true"
+      },
+      {
+        "source": "generate",
+        "target": "empty_check",
+        "condition": "true"
+      },
+      {
+        "source": "empty_check",
+        "target": "check",
+        "condition": "true"
+      },
+      {
+        "source": "check",
+        "target": "repair",
+        "condition": "output_ok==0"
+      },
+      {
+        "source": "check",
+        "target": "emit",
+        "condition": "output_ok==1"
+      },
+      {
+        "source": "check",
+        "target": "emit",
+        "condition": "default"
+      },
+      {
+        "source": "repair",
+        "target": "execute",
+        "condition": "true"
+      },
+      {
+        "source": "execute",
+        "target": "check",
+        "condition": "true"
+      },
+      {
+        "source": "emit",
+        "target": "end",
+        "condition": "true"
+      }
+    ]
+  }
+}
