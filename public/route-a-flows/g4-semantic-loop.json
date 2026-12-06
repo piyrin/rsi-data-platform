@@ -1,0 +1,550 @@
+{
+  "id": "g4-semantic-loop",
+  "title": "G4 · 13 原子双轮取证+语义对齐流 (@course/AUTO_FLOW_G3_P2)",
+  "description": "经 13 原子库无示例渐进演化（--unbiased --max-node-growth 2）胜出（evo-test 48 题 45.83% → 72.92%，p=0.000977）：Schema Linking + 两轮 SAMPLE/LOOKUP 多列取证 + ATOM_SEMANTIC_ALIGN 语义对齐。",
+  "view": {
+    "id": "g4-semantic-loop",
+    "elements": [
+      {
+        "id": "init",
+        "name": "初始化 (@course/ATOM_INIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_INIT"
+            }
+          }
+        }
+      },
+      {
+        "id": "link",
+        "name": "模式链接 (@course/ATOM_SCHEMA_LINK)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_SCHEMA_LINK"
+            }
+          }
+        }
+      },
+      {
+        "id": "sample",
+        "name": "库值采样 (@course/ATOM_SAMPLE)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 58,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_SAMPLE"
+            }
+          }
+        }
+      },
+      {
+        "id": "lookup",
+        "name": "字面检索 (@course/ATOM_LOOKUP)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_LOOKUP"
+            }
+          }
+        }
+      },
+      {
+        "id": "sample_more",
+        "name": "库值采样 (@course/ATOM_SAMPLE)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_SAMPLE"
+            }
+          }
+        }
+      },
+      {
+        "id": "lookup_more",
+        "name": "字面检索 (@course/ATOM_LOOKUP)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 184,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_LOOKUP"
+            }
+          }
+        }
+      },
+      {
+        "id": "align",
+        "name": "语义粒度对齐 (@course/ATOM_SEMANTIC_ALIGN)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 310,
+        "color": "#1d4e89",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_SEMANTIC_ALIGN"
+            }
+          }
+        }
+      },
+      {
+        "id": "generate",
+        "name": "生成 SQL (@course/ATOM_GENERATE)",
+        "type": "task2-card",
+        "x": 338,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_GENERATE"
+            }
+          }
+        }
+      },
+      {
+        "id": "execute",
+        "name": "SQLite 执行 (@course/ATOM_EXECUTE)",
+        "type": "task2-card",
+        "x": 600,
+        "y": 310,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_EXECUTE"
+            }
+          }
+        }
+      },
+      {
+        "id": "emit",
+        "name": "输出结果 (@course/ATOM_EMIT)",
+        "type": "task2-card",
+        "x": 76,
+        "y": 436,
+        "color": "#24645e",
+        "select": false,
+        "locked": false,
+        "pendant": {
+          "data": {
+            "type": "task2-node",
+            "detail": {
+              "kind": "@course/ATOM_EMIT"
+            }
+          }
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "edge-1-init-link",
+        "fromElementId": "init",
+        "toElementId": "link",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-2-link-sample",
+        "fromElementId": "link",
+        "toElementId": "sample",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-3-sample-lookup",
+        "fromElementId": "sample",
+        "toElementId": "lookup",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-4-lookup-sample_more",
+        "fromElementId": "lookup",
+        "toElementId": "sample_more",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-5-sample_more-lookup_more",
+        "fromElementId": "sample_more",
+        "toElementId": "lookup_more",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-6-lookup_more-align",
+        "fromElementId": "lookup_more",
+        "toElementId": "align",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-7-align-generate",
+        "fromElementId": "align",
+        "toElementId": "generate",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-8-generate-execute",
+        "fromElementId": "generate",
+        "toElementId": "execute",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      },
+      {
+        "id": "edge-9-execute-emit",
+        "fromElementId": "execute",
+        "toElementId": "emit",
+        "name": "true",
+        "type": "task2-line",
+        "color": "#557575",
+        "points": []
+      }
+    ]
+  },
+  "sub_flows": [],
+  "flow": {
+    "id": "@course/AUTO_FLOW_G3_P2",
+    "name": "Expanded grounding pass",
+    "type": "flow",
+    "params": [],
+    "results": [
+      {
+        "name": "result",
+        "type": "String",
+        "notnull": true
+      }
+    ],
+    "nodes": [
+      {
+        "id": "init",
+        "type": "flow",
+        "reference": "@course/ATOM_INIT",
+        "params": [],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "link",
+        "type": "flow",
+        "reference": "@course/ATOM_SCHEMA_LINK",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "sample",
+        "type": "flow",
+        "reference": "@course/ATOM_SAMPLE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "lookup",
+        "type": "flow",
+        "reference": "@course/ATOM_LOOKUP",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          },
+          {
+            "name": "probe_hit",
+            "type": "Integer",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "sample_more",
+        "type": "flow",
+        "reference": "@course/ATOM_SAMPLE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "lookup_more",
+        "type": "flow",
+        "reference": "@course/ATOM_LOOKUP",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          },
+          {
+            "name": "probe_hit",
+            "type": "Integer",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "align",
+        "type": "flow",
+        "reference": "@course/ATOM_SEMANTIC_ALIGN",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "generate",
+        "type": "flow",
+        "reference": "@course/ATOM_GENERATE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "execute",
+        "type": "flow",
+        "reference": "@course/ATOM_EXECUTE",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          },
+          {
+            "name": "exec_ok",
+            "type": "Integer",
+            "notnull": true
+          },
+          {
+            "name": "row_count",
+            "type": "Integer",
+            "notnull": true
+          }
+        ]
+      },
+      {
+        "id": "emit",
+        "type": "flow",
+        "reference": "@course/ATOM_EMIT",
+        "params": [
+          {
+            "name": "state",
+            "type": "String",
+            "notnull": true
+          }
+        ],
+        "results": [
+          {
+            "name": "result",
+            "type": "String",
+            "notnull": true
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "source": "start",
+        "target": "init",
+        "condition": "true"
+      },
+      {
+        "source": "init",
+        "target": "link",
+        "condition": "true"
+      },
+      {
+        "source": "link",
+        "target": "sample",
+        "condition": "true"
+      },
+      {
+        "source": "sample",
+        "target": "lookup",
+        "condition": "true"
+      },
+      {
+        "source": "lookup",
+        "target": "sample_more",
+        "condition": "true"
+      },
+      {
+        "source": "sample_more",
+        "target": "lookup_more",
+        "condition": "true"
+      },
+      {
+        "source": "lookup_more",
+        "target": "align",
+        "condition": "true"
+      },
+      {
+        "source": "align",
+        "target": "generate",
+        "condition": "true"
+      },
+      {
+        "source": "generate",
+        "target": "execute",
+        "condition": "true"
+      },
+      {
+        "source": "execute",
+        "target": "emit",
+        "condition": "true"
+      },
+      {
+        "source": "emit",
+        "target": "end",
+        "condition": "true"
+      }
+    ]
+  }
+}

@@ -23,7 +23,7 @@ import styles from './course-cases.module.css';
 
 type Side = 'pre' | 'post';
 type RunMode = 'route_a' | 'fixed_ref';
-type PresetKey = 'g3-evolved' | 'g0-minimal' | 'g1-grounded' | 'g2-verified-loop';
+type PresetKey = 'g4-semantic-loop' | 'g3-evolved' | 'g0-minimal' | 'g1-grounded' | 'g2-verified-loop';
 
 type CaseView = ViewState & {
   title: string;
@@ -47,6 +47,7 @@ type CourseResult = {
 };
 
 const PRESETS: { id: PresetKey; label: string }[] = [
+  { id: 'g4-semantic-loop', label: 'G4 · 13 原子双轮取证+语义对齐流 (72.92%)' },
   { id: 'g3-evolved', label: 'G3 · 扩大演化最优复合流 (AUTO_FLOW_G3_P2)' },
   { id: 'g1-grounded', label: 'G1 · 先导演化分支流 (AUTO_FLOW_G1_P1)' },
   { id: 'g0-minimal', label: 'G0 · 最小原子基线流 (AUTO_FLOW_G0)' },
