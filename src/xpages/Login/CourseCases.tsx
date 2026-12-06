@@ -66,12 +66,50 @@ const config: VisualCanvasConfig = {
 const columnGap = 262;
 const rowGap = 126;
 
+type EditableFlowNode = { id: string; reference: string };
+type EditableFlowRoute = { source: string; target: string; condition?: string };
+type EditableFlowSpec = Record<string, unknown> & {
+  id: string;
+  name?: string;
+  nodes: EditableFlowNode[];
+  routes: EditableFlowRoute[];
+};
+
+function flowJsonToView(flow: EditableFlowSpec, fallbackId: string): ViewState {
+  const elements: ViewState['elements'] = flow.nodes.map((node, index) => ({
+    id: node.id,
+    name: `${node.id} (${node.reference})`,
+    type: 'task2-card',
+    x: 76 + (index % 3) * columnGap,
+    y: 58 + Math.floor(index / 3) * rowGap,
+    color: node.reference.includes('AUTO_SUB_') ? '#1d4e89' : '#24645e',
+    select: false,
+    locked: false,
+    pendant: { data: { type: 'task2-node', detail: { kind: node.reference } } },
+  }));
+  const links: ViewState['links'] = flow.routes
+    .filter((edge) => edge.source !== 'start' && edge.target !== 'end')
+    .map((edge, index) => ({
+      id: `edge-${index}-${edge.source}-${edge.target}`,
+      fromElementId: edge.source,
+      toElementId: edge.target,
+      name: edge.condition ?? 'true',
+      type: 'task2-line',
+      color: edge.condition && edge.condition !== 'true' ? '#b45309' : '#557575',
+      points: [],
+    }));
+  return { id: flow.id || fallbackId, elements, links } as ViewState;
+}
+
 export default function CourseCases({ initialCase }: { initialCase: string }) {
   const diagram = useRef<VisualDiagramHandle>(null);
   const surface = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<RunMode>('route_a');
   const [presetId, setPresetId] = useState<PresetKey>('g3-evolved');
   const [preset, setPreset] = useState<RouteAPreset>();
+  const [originalPreset, setOriginalPreset] = useState<RouteAPreset>();
+  const [jsonDraft, setJsonDraft] = useState('');
+  const [jsonError, setJsonError] = useState('');
   const [caseId, setCaseId] = useState(initialCase);
   const [caseView, setCaseView] = useState<CaseView>();
   const [side, setSide] = useState<Side>('post');
@@ -117,12 +155,17 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     const abort = new AbortController();
     setError('');
     setRegStatus('');
+    setJsonError('');
     setAutoResult(undefined);
     fetch(`/route-a-flows/${presetId}.json`, { signal: abort.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`无法加载流程预设 ${presetId}（HTTP ${response.status}）`);
         const loaded = (await response.json()) as RouteAPreset;
-        if (!abort.signal.aborted) setPreset(loaded);
+        if (!abort.signal.aborted) {
+          setPreset(loaded);
+          setOriginalPreset(loaded);
+          setJsonDraft(JSON.stringify({ sub_flows: loaded.sub_flows, flow: loaded.flow }, null, 2));
+        }
       })
       .catch((failure) => { if (!abort.signal.aborted) setError(String(failure)); });
     return () => abort.abort();
@@ -206,6 +249,56 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     } finally {
       setRunning(false);
     }
+  }
+
+  function applyJsonDraft() {
+    if (!preset) return;
+    setJsonError('');
+    try {
+      const parsed = JSON.parse(jsonDraft) as { sub_flows?: unknown; flow?: unknown };
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.sub_flows)) {
+        throw new Error('JSON 必须包含数组字段 sub_flows 和对象字段 flow');
+      }
+      const flow = parsed.flow as Partial<EditableFlowSpec> | undefined;
+      if (!flow || typeof flow !== 'object' || typeof flow.id !== 'string' || !flow.id.trim()) {
+        throw new Error('flow 必须包含非空字符串字段 id');
+      }
+      if (!Array.isArray(flow.nodes) || !Array.isArray(flow.routes)) {
+        throw new Error('flow 必须包含 nodes 和 routes 数组');
+      }
+      for (const node of flow.nodes) {
+        if (!node || typeof node.id !== 'string' || typeof node.reference !== 'string') {
+          throw new Error('flow.nodes 每项必须包含字符串 id 与 reference');
+        }
+      }
+      for (const edge of flow.routes) {
+        if (!edge || typeof edge.source !== 'string' || typeof edge.target !== 'string') {
+          throw new Error('flow.routes 每项必须包含字符串 source 与 target');
+        }
+      }
+      const validatedFlow = flow as EditableFlowSpec;
+      const updated: RouteAPreset = {
+        ...preset,
+        title: `${validatedFlow.name ?? validatedFlow.id} (${validatedFlow.id})`,
+        view: flowJsonToView(validatedFlow, preset.id),
+        sub_flows: parsed.sub_flows as Record<string, unknown>[],
+        flow: validatedFlow,
+      };
+      setPreset(updated);
+      setRegStatus('');
+      setAutoResult(undefined);
+    } catch (failure) {
+      setJsonError(failure instanceof Error ? failure.message : String(failure));
+    }
+  }
+
+  function resetJsonPreset() {
+    if (!originalPreset) return;
+    setPreset(originalPreset);
+    setJsonDraft(JSON.stringify({ sub_flows: originalPreset.sub_flows, flow: originalPreset.flow }, null, 2));
+    setJsonError('');
+    setRegStatus('');
+    setAutoResult(undefined);
   }
 
   const rows = Math.ceil((activeView?.elements.length ?? 4) / columns);
@@ -323,6 +416,31 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
         <div className={styles.canvas} ref={surface} style={{ height: Math.max(332, 88 + rows * rowGap) }}>
           <VisualDiagram ref={diagram} canvasConfig={config} />
         </div>
+        {mode === 'route_a' && (
+          <details className={styles.jsonPanel}>
+            <summary>查看 / 编辑当前对齐流程 JSON（可修改后直接同步画布并注册运行）</summary>
+            <p className={styles.jsonHint}>
+              修改 <code>sub_flows</code> / <code>flow</code> 后点击「应用 JSON 并同步画布」，再点击「运行」即可通过后端{' '}
+              <code>addFlow</code> 注册并实测新结构。
+            </p>
+            <textarea
+              className={styles.jsonEditor}
+              aria-label="对齐流程 JSON 编辑器"
+              value={jsonDraft}
+              disabled={running}
+              onChange={(event) => setJsonDraft(event.target.value)}
+            />
+            {jsonError && <p role="alert" className={styles.jsonError}>{jsonError}</p>}
+            <div className={styles.jsonActions}>
+              <button type="button" onClick={applyJsonDraft} disabled={running || !jsonDraft.trim()}>
+                应用 JSON 并同步画布
+              </button>
+              <button type="button" onClick={resetJsonPreset} disabled={running || !originalPreset}>
+                重置当前预设
+              </button>
+            </div>
+          </details>
+        )}
       </section>
 
       {running && <p role="status">课程 FlowEngine 正在执行…</p>}

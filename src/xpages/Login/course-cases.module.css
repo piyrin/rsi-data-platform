@@ -22,3 +22,12 @@
 .dynamicQuery h3 { font-size: .94rem; font-weight: 700; margin: 14px 0 6px; }
 .dynamicQuery pre { padding: 12px; background: #f1f5f7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result details :is(pre, code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.jsonPanel { margin-top: 12px; border: 1px solid #bdccc8; border-radius: 6px; padding: 10px 14px; background: #f8fbfa; }
+.jsonPanel summary { cursor: pointer; font-weight: 600; color: #205950; }
+.jsonHint { margin: 8px 0; font-size: .85rem; color: #52645f; }
+.jsonEditor { width: 100%; min-height: 260px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .83rem; border: 1px solid #9cafad; border-radius: 5px; background: white; color: #183531; resize: vertical; }
+.jsonError { margin-top: 8px; color: #b91c1c; font-size: .88rem; }
+.jsonActions { display: flex; gap: 10px; margin-top: 10px; }
+.jsonActions button { padding: 6px 12px; font: inherit; font-size: .88rem; border: 1px solid #205950; border-radius: 5px; background: #205950; color: white; cursor: pointer; }
+.jsonActions button:last-child { background: white; color: #205950; }
+.jsonActions button:disabled { opacity: .6; cursor: default; }

@@ -5,6 +5,7 @@ const backend = process.env.RSI_TASK2_BACKEND ?? "http://127.0.0.1:30845";
 const dynamicBackend = process.env.RSI_TASK3_BACKEND ?? backend;
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
   experimental: { proxyTimeout: 600000 },
   typescript: {
     ignoreBuildErrors: true,
