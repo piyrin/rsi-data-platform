@@ -1,0 +1,257 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE1",
+  "type": "flow",
+  "name": "课程第 1 题 · 输出字段",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "match",
+      "type": "flow",
+      "name": "明确字段匹配 v2",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_PROJECTION_MATCH_V2",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "field",
+          "type": "String",
+          "aliases": [
+            "match_field"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "aliases": [
+            "match_status"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normalize",
+      "type": "flow",
+      "name": "指代归一化",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_PROJECTION_NORMALIZE",
+      "params": [
+        {
+          "name": "match_field",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "candidate",
+          "type": "String",
+          "aliases": [
+            "normalize_candidate"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "recheck",
+      "type": "flow",
+      "name": "当前库字段复核",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_PROJECTION_RECHECK",
+      "params": [
+        {
+          "name": "normalize_candidate",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "status",
+          "type": "String",
+          "aliases": [
+            "recheck_status"
+          ]
+        },
+        {
+          "name": "field",
+          "type": "String",
+          "aliases": [
+            "recheck_field"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "constraint",
+      "type": "flow",
+      "name": "输出约束或回退",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_PROJECTION_CONSTRAINT",
+      "params": [
+        {
+          "name": "match_status",
+          "type": "String"
+        },
+        {
+          "name": "match_field",
+          "type": "String"
+        },
+        {
+          "name": "recheck_status",
+          "type": "String"
+        },
+        {
+          "name": "recheck_field",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "route",
+          "type": "String",
+          "aliases": [
+            "constraint_route"
+          ]
+        },
+        {
+          "name": "field",
+          "type": "String",
+          "aliases": [
+            "constraint_field"
+          ]
+        },
+        {
+          "name": "hint",
+          "type": "String",
+          "aliases": [
+            "constraint_hint"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "按输出范围生成 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_PROJECTION_GENERATE",
+      "params": [
+        {
+          "name": "constraint_route",
+          "type": "String"
+        },
+        {
+          "name": "constraint_field",
+          "type": "String"
+        },
+        {
+          "name": "constraint_hint",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 SQLite",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "match"
+    },
+    {
+      "source": "match",
+      "target": "normalize"
+    },
+    {
+      "source": "normalize",
+      "target": "recheck"
+    },
+    {
+      "source": "match",
+      "target": "constraint"
+    },
+    {
+      "source": "recheck",
+      "target": "constraint"
+    },
+    {
+      "source": "constraint",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

@@ -18,7 +18,8 @@ import {
   type DatasetSampleResult,
 } from '@/src/flows/com.horsecoder.common.whuTalent.dataTesting.core/Run';
 import { courseCases } from './case-options';
-import QueryResult, { QueryOutput, type QueryScore } from './QueryResult';
+import QueryResult from './QueryResult';
+import CourseParameterTrace, { type CourseRun } from './CourseParameterTrace';
 import styles from './course-cases.module.css';
 
 type Side = 'pre' | 'post';
@@ -37,13 +38,6 @@ type RouteAPreset = {
   view: ViewState;
   sub_flows: Record<string, unknown>[];
   flow: Record<string, unknown> & { id: string };
-};
-
-type CourseResult = {
-  run_id: string;
-  course_flow_id: string;
-  score: QueryScore;
-  steps: { id: string; output: unknown }[];
 };
 
 const PRESETS: { id: PresetKey; label: string }[] = [
@@ -119,10 +113,15 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
   const [catalog, setCatalog] = useState<AutoSkillContract[]>([]);
   const [regStatus, setRegStatus] = useState<string>('');
   const [autoResult, setAutoResult] = useState<AutoExecResult>();
-  const [fixedResult, setFixedResult] = useState<CourseResult>();
+  const [fixedResult, setFixedResult] = useState<CourseRun>();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const [columns, setColumns] = useState(1);
+
+  const activeSampleId = loadedDataset?.sample_id ?? caseView?.samples[side].id ?? '';
+  const activeQuestion = loadedDataset?.question ?? caseView?.samples[side].question ?? '';
+  const showCourseTrace = mode === 'fixed_ref' && caseView?.id === caseId &&
+    activeSampleId === caseView.samples[side].id;
 
   useEffect(() => {
     const canvas = surface.current;
@@ -132,7 +131,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     });
     resize.observe(canvas);
     return () => resize.disconnect();
-  }, []);
+  }, [showCourseTrace]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -185,10 +184,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
         return { ...element, x: 76 + column * columnGap, y: 58 + row * rowGap };
       }),
     });
-  }, [columns, activeView]);
-
-  const activeSampleId = loadedDataset?.sample_id ?? caseView?.samples[side].id ?? '';
-  const activeQuestion = loadedDataset?.question ?? caseView?.samples[side].question ?? '';
+  }, [columns, activeView, showCourseTrace]);
 
   async function refreshCatalog() {
     setError('');
@@ -223,11 +219,15 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
     setFixedResult(undefined);
     try {
       if (mode === 'fixed_ref') {
-        const displayed = diagram.current?.getView();
+        const displayed = showCourseTrace ? caseView : diagram.current?.getView();
         if (!caseView || !displayed) return;
         const structure = JSON.stringify({ ...displayed, id: caseView.id, sample_id: activeSampleId });
         const response = await flowRunFacade({ structure });
-        setFixedResult(JSON.parse(response.result) as CourseResult);
+        const result = JSON.parse(response.result) as (CourseRun & { error?: string }) | null;
+        if (!Array.isArray(result?.steps)) {
+          throw new Error(result?.error || '固定流程未返回节点轨迹。');
+        }
+        setFixedResult(result);
       } else {
         if (!preset) return;
         const statuses: string[] = [];
@@ -310,7 +310,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
       <header>
         <div className={styles.heading}>
           <h1>Dr.Spider · 自底向上原子编排与演进工作台</h1>
-          <span>无人工经验注入 · 全部 Skill 在 FlowEngine 内注册执行</span>
+          <span>{mode === 'route_a' ? '无人工经验注入 · 全部 Skill 在 FlowEngine 内注册执行' : '课程历史流程 · 可查看验收结果'}</span>
         </div>
         <div className={styles.controls}>
           <label>
@@ -394,6 +394,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
             运行
           </button>
           <a href={downloadHref} download>下载对齐 JSON</a>
+          <a href={'/teaching-flow?case=' + caseId}>教学 Flow</a>
         </div>
         {activeQuestion && (
           <p className={styles.question}>
@@ -414,9 +415,20 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
               : '仅作历史对比基准，不再作为方法'}
           </span>
         </div>
-        <div className={styles.canvas} ref={surface} style={{ height: Math.max(332, 88 + rows * rowGap) }}>
-          <VisualDiagram ref={diagram} canvasConfig={config} />
-        </div>
+        {showCourseTrace && caseView && (
+          <details className={styles.jsonPanel}>
+            <summary>查看结构 JSON · 运行入参 structure</summary>
+            <textarea key={activeSampleId} className={styles.jsonEditor} readOnly spellCheck={false}
+              aria-label="固定流程结构 JSON" value={JSON.stringify({...caseView, sample_id:activeSampleId}, null, 2)} />
+          </details>
+        )}
+        {showCourseTrace && caseView ? (
+          <CourseParameterTrace key={caseView.id} view={caseView} side={side} result={fixedResult} running={running} />
+        ) : (
+          <div className={styles.canvas} ref={surface} style={{ height: Math.max(332, 88 + rows * rowGap) }}>
+            <VisualDiagram ref={diagram} canvasConfig={config} />
+          </div>
+        )}
         {mode === 'route_a' && (
           <details className={styles.jsonPanel}>
             <summary>查看 / 编辑当前对齐流程 JSON（可修改后直接同步画布并注册运行）</summary>
@@ -474,7 +486,7 @@ export default function CourseCases({ initialCase }: { initialCase: string }) {
           </p>
           {autoResult.error && <p role="alert">{autoResult.error}</p>}
           {autoResult.result?.error && <p role="alert">{autoResult.result.error}</p>}
-          <div className={styles.dynamicQuery}><QueryOutput query={autoResult.result} /></div>
+          <QueryResult score={autoResult.score} output={autoResult.result} />
         </section>
       )}
 

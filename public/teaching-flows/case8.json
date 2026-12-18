@@ -1,0 +1,217 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE8",
+  "type": "flow",
+  "name": "课程第 8 题 · 替代排序字段",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intent",
+      "type": "flow",
+      "name": "排序要求提取 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SORT_SELECT_V3",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "intent_targets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "probe",
+      "type": "flow",
+      "name": "SQLite 候选列核对",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SORT_VERIFY_V3",
+      "params": [
+        {
+          "name": "intent_targets",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "column",
+          "type": "String",
+          "aliases": [
+            "probe_column"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "List",
+          "aliases": [
+            "probe_values"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "direction",
+      "type": "flow",
+      "name": "最终排序方向 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SORT_FINALIZE_V3",
+      "params": [
+        {
+          "name": "probe_column",
+          "type": "String"
+        },
+        {
+          "name": "probe_values",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "column",
+          "type": "String",
+          "aliases": [
+            "direction_column"
+          ]
+        },
+        {
+          "name": "direction",
+          "type": "String",
+          "aliases": [
+            "direction_direction"
+          ]
+        },
+        {
+          "name": "relation",
+          "type": "String",
+          "aliases": [
+            "direction_relation"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "按排序约束生成 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SORT_GENERATE",
+      "params": [
+        {
+          "name": "direction_column",
+          "type": "String"
+        },
+        {
+          "name": "direction_direction",
+          "type": "String"
+        },
+        {
+          "name": "direction_relation",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 SQLite 查询",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SORT_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "intent"
+    },
+    {
+      "source": "intent",
+      "target": "probe"
+    },
+    {
+      "source": "probe",
+      "target": "direction"
+    },
+    {
+      "source": "direction",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

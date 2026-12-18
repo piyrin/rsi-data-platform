@@ -1,0 +1,229 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE2",
+  "type": "flow",
+  "name": "课程第 2 题 · 值大小写",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "extract",
+      "type": "flow",
+      "name": "筛选条件提取 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FORMAT_EXTRACT",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "extract_targets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact",
+      "type": "flow",
+      "name": "SQLite 精确匹配",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FORMAT_EXACT",
+      "params": [
+        {
+          "name": "extract_targets",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "status",
+          "type": "String",
+          "aliases": [
+            "exact_status"
+          ]
+        },
+        {
+          "name": "target",
+          "type": "Object",
+          "aliases": [
+            "exact_target"
+          ]
+        },
+        {
+          "name": "value",
+          "type": "String",
+          "aliases": [
+            "exact_value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normalize",
+      "type": "flow",
+      "name": "归一化核验 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FORMAT_NORMALIZE",
+      "params": [
+        {
+          "name": "exact_status",
+          "type": "String"
+        },
+        {
+          "name": "exact_target",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "status",
+          "type": "String",
+          "aliases": [
+            "normalize_status"
+          ]
+        },
+        {
+          "name": "value",
+          "type": "String",
+          "aliases": [
+            "normalize_value"
+          ]
+        },
+        {
+          "name": "candidates",
+          "type": "List"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "SQL 生成 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FORMAT_GENERATE",
+      "params": [
+        {
+          "name": "exact_status",
+          "type": "String"
+        },
+        {
+          "name": "exact_target",
+          "type": "Object"
+        },
+        {
+          "name": "exact_value",
+          "type": "String"
+        },
+        {
+          "name": "normalize_status",
+          "type": "String"
+        },
+        {
+          "name": "normalize_value",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 SQLite",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "extract"
+    },
+    {
+      "source": "extract",
+      "target": "exact"
+    },
+    {
+      "source": "exact",
+      "target": "normalize"
+    },
+    {
+      "source": "exact",
+      "target": "generate"
+    },
+    {
+      "source": "normalize",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

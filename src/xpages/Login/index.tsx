@@ -1,4 +1,5 @@
 import CourseCases from './CourseCases';
+import TeachingFlows from '../TeachingFlow';
 import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Button } from 'antd';
@@ -111,7 +112,8 @@ const LoginPage: React.FC<LoginProps> = () => {
 };
 
 function CourseCanvasEntry(props: LoginProps) {
-  const caseId = useSearchParams().get('case') ?? 'case1';
+  const caseId = useSearchParams().get('case');
+  if (caseId === null) return <TeachingFlows />;
   return caseId && /^case(?:[1-9]|10)$/.test(caseId)
     ? <CourseCases key={caseId} initialCase={caseId} />
     : <LoginPage {...props} />;

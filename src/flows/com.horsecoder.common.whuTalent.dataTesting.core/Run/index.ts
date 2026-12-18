@@ -67,6 +67,13 @@ export type AutoRegisterResult = {
   error?: string;
 };
 
+export type QueryScore = {
+  correct: boolean;
+  status: string;
+  reference_rows: number;
+  prediction_rows: number | null;
+};
+
 export type AutoExecResult = {
   status: 'finished' | 'failed';
   run_id: string;
@@ -75,6 +82,7 @@ export type AutoExecResult = {
   step_count?: number;
   skill_sequence?: string[];
   result?: DynamicQuery;
+  score?: QueryScore;
   error?: string;
 };
 
@@ -118,6 +126,7 @@ export async function registerAutoFlow(
 export async function execAutoFlow(sampleId: string, flowId: string): Promise<AutoExecResult> {
   return invokeCourseFlow<AutoExecResult>({
     action: 'auto_exec',
+    include_score: true,
     sample_id: sampleId,
     flow_id: flowId,
   });

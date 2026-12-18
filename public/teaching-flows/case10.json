@@ -1,0 +1,192 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE10",
+  "type": "flow",
+  "name": "课程第 10 题 · 赛事筛选和去重计数",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intent",
+      "type": "flow",
+      "name": "筛选与计数解析 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FILTER_COUNT_INTENT",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "intent_targets"
+          ]
+        },
+        {
+          "name": "count",
+          "type": "Object",
+          "aliases": [
+            "intent_count"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "flow",
+      "name": "SQLite 筛选与统计核验",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FILTER_COUNT_VERIFY",
+      "params": [
+        {
+          "name": "intent_targets",
+          "type": "List"
+        },
+        {
+          "name": "intent_count",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "filters",
+          "type": "List",
+          "aliases": [
+            "verify_filters"
+          ]
+        },
+        {
+          "name": "count",
+          "type": "Object",
+          "aliases": [
+            "verify_count"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "按筛选和计数约束生成 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FILTER_COUNT_GENERATE",
+      "params": [
+        {
+          "name": "verify_filters",
+          "type": "List"
+        },
+        {
+          "name": "verify_count",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        },
+        {
+          "name": "contract",
+          "type": "Object",
+          "aliases": [
+            "generate_contract"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "检查并执行 SQLite",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_FILTER_COUNT_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        },
+        {
+          "name": "generate_contract",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        },
+        {
+          "name": "contract_check",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "intent"
+    },
+    {
+      "source": "intent",
+      "target": "verify"
+    },
+    {
+      "source": "verify",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE7",
+  "type": "flow",
+  "name": "课程第 7 题 · Top N 去重",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intent",
+      "type": "flow",
+      "name": "Top N 候选规则 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_TOP_N_INTENT_V4",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "intent_targets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inspect",
+      "type": "flow",
+      "name": "核验规则与事件证据",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_TOP_N_INSPECT_V4",
+      "params": [
+        {
+          "name": "intent_targets",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "selected_rule",
+          "type": "String",
+          "aliases": [
+            "inspect_selected_rule"
+          ]
+        },
+        {
+          "name": "keys",
+          "type": "List",
+          "aliases": [
+            "inspect_keys"
+          ]
+        },
+        {
+          "name": "verified_limit",
+          "type": "Integer",
+          "aliases": [
+            "inspect_verified_limit"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "flow",
+      "name": "确定规则或回退",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_TOP_N_POLICY_V4",
+      "params": [
+        {
+          "name": "inspect_selected_rule",
+          "type": "String"
+        },
+        {
+          "name": "inspect_keys",
+          "type": "List"
+        },
+        {
+          "name": "inspect_verified_limit",
+          "type": "Integer"
+        }
+      ],
+      "results": [
+        {
+          "name": "rule",
+          "type": "String",
+          "aliases": [
+            "policy_rule"
+          ]
+        },
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "policy_sql"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "生成 SQL 或调用基线",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_TOP_N_GENERATE_V4",
+      "params": [
+        {
+          "name": "policy_rule",
+          "type": "String"
+        },
+        {
+          "name": "policy_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        },
+        {
+          "name": "rule",
+          "type": "String",
+          "aliases": [
+            "generate_rule"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 Top N 查询 v4",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_TOP_N_EXECUTE_V4",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        },
+        {
+          "name": "generate_rule",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "intent"
+    },
+    {
+      "source": "intent",
+      "target": "inspect"
+    },
+    {
+      "source": "inspect",
+      "target": "policy"
+    },
+    {
+      "source": "policy",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE3",
+  "type": "flow",
+  "name": "课程第 3 题 · 同义值",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "extract",
+      "type": "flow",
+      "name": "同义筛选提取 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SYNONYM_EXTRACT",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "extract_targets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact",
+      "type": "flow",
+      "name": "SQLite 原值查找",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SYNONYM_EXACT",
+      "params": [
+        {
+          "name": "extract_targets",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "status",
+          "type": "String",
+          "aliases": [
+            "exact_status"
+          ]
+        },
+        {
+          "name": "target",
+          "type": "Object",
+          "aliases": [
+            "exact_target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "match",
+      "type": "flow",
+      "name": "同义配对 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SYNONYM_MATCH",
+      "params": [
+        {
+          "name": "exact_status",
+          "type": "String"
+        },
+        {
+          "name": "exact_target",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "value",
+          "type": "String",
+          "aliases": [
+            "match_value"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "String"
+        },
+        {
+          "name": "candidates",
+          "type": "List"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "flow",
+      "name": "SQLite 库值复核",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SYNONYM_VERIFY",
+      "params": [
+        {
+          "name": "exact_target",
+          "type": "Object"
+        },
+        {
+          "name": "match_value",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "mapping",
+          "type": "Object",
+          "aliases": [
+            "verify_mapping"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        },
+        {
+          "name": "mapping_stored_value",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "按核验值生成 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_SYNONYM_GENERATE",
+      "params": [
+        {
+          "name": "verify_mapping",
+          "type": "Object"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 SQLite",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "extract"
+    },
+    {
+      "source": "extract",
+      "target": "exact"
+    },
+    {
+      "source": "exact",
+      "target": "match"
+    },
+    {
+      "source": "exact",
+      "target": "verify"
+    },
+    {
+      "source": "match",
+      "target": "verify"
+    },
+    {
+      "source": "verify",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE4",
+  "type": "flow",
+  "name": "课程第 4 题 · 布尔编码",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "extract",
+      "type": "flow",
+      "name": "不确定筛选列提取 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EVIDENCE_EXTRACT",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "targets",
+          "type": "List",
+          "aliases": [
+            "extract_targets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lookup",
+      "type": "flow",
+      "name": "SQLite 列值取样",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EVIDENCE_LOOKUP",
+      "params": [
+        {
+          "name": "extract_targets",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "route",
+          "type": "String",
+          "aliases": [
+            "lookup_route"
+          ]
+        },
+        {
+          "name": "evidence",
+          "type": "List",
+          "aliases": [
+            "lookup_evidence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "flow",
+      "name": "按库值样例生成 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EVIDENCE_GENERATE",
+      "params": [
+        {
+          "name": "lookup_route",
+          "type": "String"
+        },
+        {
+          "name": "lookup_evidence",
+          "type": "List"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "generate_sql"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行 SQLite",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_EXECUTE",
+      "params": [
+        {
+          "name": "generate_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "extract"
+    },
+    {
+      "source": "extract",
+      "target": "lookup"
+    },
+    {
+      "source": "lookup",
+      "target": "generate"
+    },
+    {
+      "source": "generate",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}

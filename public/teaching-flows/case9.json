@@ -1,0 +1,188 @@
+{
+  "id": "DRSPIDER_TEACHING_CASE9",
+  "type": "flow",
+  "name": "课程第 9 题 · 匹配正确筛选列",
+  "description": "课程固定流程的教学参数视图。节点 reference 保留 TASK2 原子标识。",
+  "params": [
+    {
+      "name": "question",
+      "type": "String"
+    },
+    {
+      "name": "schema",
+      "type": "String"
+    }
+  ],
+  "results": [
+    {
+      "name": "columns",
+      "type": "List"
+    },
+    {
+      "name": "rows",
+      "type": "List"
+    },
+    {
+      "name": "row_count",
+      "type": "Integer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "draft",
+      "type": "flow",
+      "name": "SQL 初稿 Agent",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_COLUMN_DRAFT_V2",
+      "params": [
+        {
+          "name": "question",
+          "type": "String"
+        },
+        {
+          "name": "schema",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "sql",
+          "type": "String",
+          "aliases": [
+            "draft_sql"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inspect",
+      "type": "flow",
+      "name": "SQLite 筛选列核验",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_COLUMN_INSPECT_V2",
+      "params": [
+        {
+          "name": "draft_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "route",
+          "type": "String",
+          "aliases": [
+            "inspect_route"
+          ]
+        },
+        {
+          "name": "options",
+          "type": "List",
+          "aliases": [
+            "inspect_options"
+          ]
+        },
+        {
+          "name": "draft_sql",
+          "type": "String",
+          "aliases": [
+            "inspect_draft_sql"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revise",
+      "type": "flow",
+      "name": "局部修正或条件复核",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_COLUMN_REVISE_V2",
+      "params": [
+        {
+          "name": "inspect_route",
+          "type": "String"
+        },
+        {
+          "name": "inspect_options",
+          "type": "List"
+        },
+        {
+          "name": "inspect_draft_sql",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "final_sql",
+          "type": "String",
+          "aliases": [
+            "revise_final_sql"
+          ]
+        },
+        {
+          "name": "revision",
+          "type": "String",
+          "aliases": [
+            "revise_revision"
+          ]
+        },
+        {
+          "name": "route",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "type": "flow",
+      "name": "执行最终 SQL",
+      "reference": "@com.horsecoder.common.whuTalent.dataTesting.core/TASK2_ATOM_COLUMN_EXECUTE_V2",
+      "params": [
+        {
+          "name": "revise_final_sql",
+          "type": "String"
+        },
+        {
+          "name": "revise_revision",
+          "type": "String"
+        }
+      ],
+      "results": [
+        {
+          "name": "columns",
+          "type": "List"
+        },
+        {
+          "name": "rows",
+          "type": "List"
+        },
+        {
+          "name": "row_count",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "start",
+      "target": "draft"
+    },
+    {
+      "source": "draft",
+      "target": "inspect"
+    },
+    {
+      "source": "inspect",
+      "target": "revise"
+    },
+    {
+      "source": "revise",
+      "target": "execute"
+    },
+    {
+      "source": "execute",
+      "target": "end"
+    }
+  ]
+}
